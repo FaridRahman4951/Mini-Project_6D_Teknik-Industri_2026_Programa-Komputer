@@ -13,6 +13,42 @@ KRITERIA = {"1": ("Waktu perjalanan", "actual_duration_minutes", "cost"),"2": ("
 akun = {"username": "", "password": ""}
 sudah_register = False
 
+def tampilkan_cover():
+
+    print("=" * 75)
+    print()
+    print("                         MINI PROJECT")
+    print("                    PEMROGRAMAN KOMPUTER")
+    print()
+    print("       SISTEM REKOMENDASI TRANSPORTASI PUBLIK DI JAKARTA")
+    print("       BERDASARKAN STASIUN ASAL DAN TUJUAN")
+    print("                    MENGGUNAKAN PYTHON")
+    print()
+    print()
+    print("                              OLEH")
+    print("                          KELOMPOK 6D")
+    print()
+    print("                            ANGGOTA:")
+    print("            Farid Rahman                   2610932019")
+    print("            Meisya Khalista Mayari         2610933009")
+    print("            Gallant Habiburrahman Almadina 2610933033")
+    print("            Shaniya Roliya Rizky           2610933045")
+    print()
+    print("                       ASISTEN PEMBIMBING:")
+    print("                       Kurnia Rahmat Ilahi")
+    print("                          Faiza Mumtaz")
+    print()
+    print("                         DOSEN PENGAMPU:")
+    print("                    Ikhwan Arief, S.T., M.Sc")
+    print()
+    print("            LABORATORIUM SISTEM INFORMASI DAN KEPUTUSAN")
+    print("                    DEPARTEMEN TEKNIK INDUSTRI")
+    print("                         FAKULTAS TEKNIK")
+    print("                       UNIVERSITAS ANDALAS")
+    print("                               2026")
+    print()
+    print("=" * 75)
+
 def baca_file():
     if not os.path.exists(NAMA_FILE):
         print("File tidak ditemukan. Periksa kembali lokasi file.")
@@ -39,5 +75,54 @@ def baca_file():
         return None
 
     return data
+
+def validasi_data(data):
+    masalah = []
+    id_ditemukan = set()
+    for nomor, baris in enumerate(data, start=2):
+        for kolom in KOLOM_WAJIB:
+            if not str(baris.get(kolom, "")).strip():
+                masalah.append(f"Baris {nomor}: {kolom} kosong.")
+            trip_id = str(baris.get("trip_id", "")).strip()
+
+            if trip_id in id_ditemukan:
+                masalah.append(f"Baris {nomor}: trip_id duplikat.")
+
+            elif trip_id:
+                id_ditemukan.add(trip_id)
+
+            for kolom in KOLOM_ANGKA:
+                nilai = angka(baris.get(kolom, ""))
+
+                if nilai is None:
+                    masalah.append(f"Baris {nomor}: {kolom} bukan angka valid.")
+
+                elif nilai < 0:
+                    masalah.append(f"Baris {nomor}: {kolom} tidak boleh negatif.")
+                    
+            for kolom in ["transit_efficiency_index", "crowding_discomfort_score"]:
+                nilai = angka(baris.get(kolom, ""))
+                if nilai is not None and not 0 <= nilai <= 10:
+                    masalah.append(f"Baris {nomor}: {kolom} harus bernilai 0-10.")
+                    
+                    jadwal = angka(baris.get("scheduled_duration_minutes", ""))
+                    aktual = angka(baris.get("actual_duration_minutes", ""))
+                    terlambat = angka(baris.get("delay_minutes", ""))
+                    
+                    if None not in (jadwal, aktual, terlambat):
+                        if round(aktual - jadwal, 2) != round(terlambat, 2):
+                            masalah.append(f"Baris {nomor}: nilai delay tidak sesuai.")
+                            
+                if masalah:
+                    print("Data belum valid. Ditemukan", len(masalah), "masalah:")
+                    for item in masalah[:25]:
+                        print("-", item)
+                    if len(masalah) > 25:
+                        print("Masih ada", len(masalah) - 25, "masalah lainnya.")
+                    return False
+                print("Seluruh data dinyatakan valid.")
+                return True
+
+           
 
 
