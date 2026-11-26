@@ -1,7 +1,7 @@
 import csv
 import os
 
-NAMA_FILE = r"C:\Users\USER\Downloads\Mini Project_6D\data_transportasi_publik_jakarta.csv"
+NAMA_FILE = r"C:\Users\USER\Downloads\Tugas Farid\data_transportasi_publik_jakarta.csv"
 
 KOLOM_WAJIB = ["trip_id", "transit_mode", "origin_station", "destination_station","scheduled_duration_minutes", "actual_duration_minutes",
     "delay_minutes", "ticket_fare_idr", "peak_hour_category","transit_efficiency_index", "crowding_discomfort_score","fare_to_speed_ratio", "service_reliability_tier"]
@@ -10,11 +10,7 @@ KOLOM_ANGKA = ["scheduled_duration_minutes", "actual_duration_minutes","delay_mi
 
 KRITERIA = {"1": ("Waktu perjalanan", "actual_duration_minutes", "cost"),"2": ("Biaya perjalanan", "ticket_fare_idr", "cost"),"3": ("Keterlambatan", "delay_minutes", "cost"),"4": ("Efisiensi transportasi", "transit_efficiency_index", "benefit"),"5": ("Kenyamanan/kepadatan", "crowding_discomfort_score", "cost")}
 
-akun = {"username": "", "password": ""}
-sudah_register = False
-
 def tampilkan_cover():
-
     print("=" * 75)
     print()
     print("                         MINI PROJECT")
@@ -56,73 +52,112 @@ def baca_file():
     if not os.path.isfile(NAMA_FILE) or not os.access(NAMA_FILE, os.R_OK):
         print("File tidak dapat dibaca.")
         return None
-
     with open(NAMA_FILE, "r", newline="", encoding="utf-8-sig") as file:
         pembaca = csv.DictReader(file)
         if not pembaca.fieldnames:
             print("File kosong atau tidak memiliki header.")
             return None
-
-        kolom_hilang = [k for k in KOLOM_WAJIB if k not in pembaca.fieldnames]
-        if kolom_hilang:
-            print("Kolom CSV tidak lengkap:", ", ".join(kolom_hilang))
+        hilang = [k for k in KOLOM_WAJIB if k not in pembaca.fieldnames]
+        if hilang:
+            print("Kolom CSV tidak lengkap:", ", ".join(hilang))
             return None
-
         data = list(pembaca)
-
     if not data:
         print("Tidak ada data pada file CSV.")
         return None
 
-    return data
-
-def validasi_data(data):
-    masalah = []
     id_ditemukan = set()
+    data_valid = []
+    jumlah_dilewati = 0
+
     for nomor, baris in enumerate(data, start=2):
-        for kolom in KOLOM_WAJIB:
-            if not str(baris.get(kolom, "")).strip():
-                masalah.append(f"Baris {nomor}: {kolom} kosong.")
-            trip_id = str(baris.get("trip_id", "")).strip()
+        masalah_baris = []
 
+
+        kolom_kosong = [
+            kolom for kolom in KOLOM_WAJIB
+            if not str(baris.get(kolom, "")).strip()
+        ]
+        for kolom in kolom_kosong:
+            masalah_baris.append(f"Baris {nomor}: {kolom} kosong.")
+
+        trip_id = str(baris.get("trip_id", "")).strip()
+        if trip_id:
             if trip_id in id_ditemukan:
-                masalah.append(f"Baris {nomor}: trip_id duplikat.")
-
-            elif trip_id:
+                masalah_baris.append(f"Baris {nomor}: trip_id duplikat.")
+            else:
                 id_ditemukan.add(trip_id)
 
-            for kolom in KOLOM_ANGKA:
-                nilai = angka(baris.get(kolom, ""))
+        for kolom in KOLOM_ANGKA:
+            nilai = angka(baris.get(kolom, ""))
+            if nilai is None:
+                if kolom not in kolom_kosong:
+                    masalah_baris.append(
+                        f"Baris {nomor}: {kolom} bukan angka valid."
+                    )
+            elif nilai < 0:
+                masalah_baris.append(
+                    f"Baris {nomor}: {kolom} tidak boleh negatif."
+                )
 
-                if nilai is None:
-                    masalah.append(f"Baris {nomor}: {kolom} bukan angka valid.")
+        for kolom in ["transit_efficiency_index", "crowding_discomfort_score"]:
+            nilai = angka(baris.get(kolom, ""))
+            if nilai is not None and not 0 <= nilai <= 10:
+                masalah_baris.append(
+                    f"Baris {nomor}: {kolom} harus bernilai 0-10."
+                )
 
-                elif nilai < 0:
-                    masalah.append(f"Baris {nomor}: {kolom} tidak boleh negatif.")
-                    
-            for kolom in ["transit_efficiency_index", "crowding_discomfort_score"]:
-                nilai = angka(baris.get(kolom, ""))
-                if nilai is not None and not 0 <= nilai <= 10:
-                    masalah.append(f"Baris {nomor}: {kolom} harus bernilai 0-10.")
-                    
-                    jadwal = angka(baris.get("scheduled_duration_minutes", ""))
-                    aktual = angka(baris.get("actual_duration_minutes", ""))
-                    terlambat = angka(baris.get("delay_minutes", ""))
-                    
-                    if None not in (jadwal, aktual, terlambat):
-                        if round(aktual - jadwal, 2) != round(terlambat, 2):
-                            masalah.append(f"Baris {nomor}: nilai delay tidak sesuai.")
-                            
-                if masalah:
-                    print("Data belum valid. Ditemukan", len(masalah), "masalah:")
-                    for item in masalah[:25]:
-                        print("-", item)
-                    if len(masalah) > 25:
-                        print("Masih ada", len(masalah) - 25, "masalah lainnya.")
-                    return False
-                print("Seluruh data dinyatakan valid.")
-                return True
+        jadwal = angka(baris.get("scheduled_duration_minutes", ""))
+        aktual = angka(baris.get("actual_duration_minutes", ""))
+        terlambat = angka(baris.get("delay_minutes", ""))
+        if None not in (jadwal, aktual, terlambat):
+            if round(aktual - jadwal, 2) != round(terlambat, 2):
+                masalah_baris.append(
+                    f"Baris {nomor}: nilai delay tidak sesuai."
+                )
 
-           
+        if masalah_baris:
+            jumlah_dilewati += 1
+            print(f"Baris {nomor} dilewati karena data tidak valid:")
+            for item in masalah_baris:
+                print("-", item)
+            continue
 
+        data_valid.append(baris)
 
+    if not data_valid:
+        print("Tidak ada data valid yang dapat diproses.")
+        print(f"Jumlah baris yang dilewati: {jumlah_dilewati}.")
+        return None
+
+    if jumlah_dilewati > 0:
+        print(f"Ditemukan {jumlah_dilewati} baris yang kosong atau tidak valid.")
+        print(f"{len(data_valid)} baris valid akan tetap diproses.")
+    else:
+        print("Seluruh data valid.")
+
+    return data_valid
+
+def angka(nilai):
+    teks = str(nilai).strip()
+    if not teks:
+        return None
+    bersih = teks[1:] if teks.startswith("-") else teks
+    if not bersih or bersih.count(".") > 1:
+        return None
+    if not bersih.replace(".", "").isdigit():
+        return None
+    return float(teks)
+
+def pilih_item(daftar, judul):
+    if not daftar:
+        print("Pilihan tidak tersedia.")
+        return None
+    print("\n" + judul)
+    for nomor, item in enumerate(daftar, start=1):
+        print(f"{nomor}. {item}")
+    while True:
+        pilihan = input("Pilih nomor: ").strip()
+        if pilihan.isdigit() and 1 <= int(pilihan) <= len(daftar):
+            return daftar[int(pilihan) - 1]
+        print("Input tidak valid. Silakan pilih nomor yang tersedia.")
