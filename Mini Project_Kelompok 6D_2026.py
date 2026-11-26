@@ -1,7 +1,7 @@
 import csv
 import os
 
-NAMA_FILE = r"C:\Users\USER\Downloads\Tugas Farid\data_transportasi_publik_jakarta.csv"
+NAMA_FILE = r"C:\Users\USER\Downloads\Mini_Project_6D\data_transportasi_publik_jakarta.csv"
 
 KOLOM_WAJIB = ["trip_id", "transit_mode", "origin_station", "destination_station","scheduled_duration_minutes", "actual_duration_minutes",
     "delay_minutes", "ticket_fare_idr", "peak_hour_category","transit_efficiency_index", "crowding_discomfort_score","fare_to_speed_ratio", "service_reliability_tier"]
@@ -161,3 +161,4 @@ def pilih_item(daftar, judul):
         if pilihan.isdigit() and 1 <= int(pilihan) <= len(daftar):
             return daftar[int(pilihan) - 1]
         print("Input tidak valid. Silakan pilih nomor yang tersedia.")
+
